@@ -22,6 +22,8 @@ dev = [
     "httpx2",
     "ruff>=0.8",
     "mypy>=1.13",
+    "fpdf2>=2.9.0",
+    "fonttools>=4.69.1",
 ]
 
 [tool.uv]
@@ -65,7 +67,14 @@ select = [
 ]
 ignore = [
     "PLR2004", # magic values in comparisons are fine in tests and constants
+    # Devanagari text is the subject matter: ०, ः, ×, en dashes and curly
+    # quotes in strings are intended, not look-alikes of ASCII.
+    "RUF001", "RUF002", "RUF003",
 ]
+
+[tool.ruff.lint.pylint]
+max-args = 8
+max-branches = 16
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "PLR0913"]
@@ -93,4 +102,9 @@ mypy_path = [
     "packages/api/src",
     "packages/evals/src",
 ]
-files = ["packages", "migrations", "conftest.py"]
+files = ["packages", "migrations", "conftest.py", "scripts"]
+
+[[tool.mypy.overrides]]
+# No type information shipped by these libraries.
+module = ["pypdfium2", "pypdfium2.*", "fontTools.*"]
+ignore_missing_imports = true

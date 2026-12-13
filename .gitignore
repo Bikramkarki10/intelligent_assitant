@@ -7,3 +7,4 @@ __pycache__/
 .hypothesis/
 .otel-data/
 .env
+.tessdata/

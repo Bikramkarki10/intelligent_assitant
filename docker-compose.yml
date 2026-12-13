@@ -19,14 +19,10 @@ services:
       retries: 30
 
   minio:
-    # Optional: only started with `--profile storage` (`make up` does; CI does
-    # not, because nothing uses object storage yet and the container exits on
-    # GitHub runners).
-    profiles: ["storage"]
-    # The official minio/minio Docker Hub images are no longer published;
-    # Chainguard's build is maintained and pinned here by digest.
-    image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
-    command: ["server", "/data", "--console-address", ":9001"]
+    # The official minio/minio images are no longer published. Chainguard's
+    # build exited on GitHub runners with no healthcheck to say why; Bitnami's
+    # (frozen, legacy namespace) ships curl, so readiness is checked for real.
+    image: bitnamilegacy/minio@sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -34,7 +30,12 @@ services:
       - "${MINIO_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - miniodata:/data
+      - miniodata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.167.0

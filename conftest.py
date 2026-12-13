@@ -5,6 +5,7 @@ Database tests run against a scratch database ``<name>_test`` on the server in
 ``head`` with Alembic, so every test exercises the real migration.
 """
 
+import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from legal_graph.db import database_url, make_engine
 from sqlalchemy import Connection, Engine, make_url, text
 
 REPO_ROOT = Path(__file__).resolve().parent
+# OCR model downloaded by `make ocr-data`; an explicit setting wins.
+os.environ.setdefault("INGEST_TESSDATA_DIR", str(REPO_ROOT / ".tessdata"))
 
 
 def alembic_config(url: str) -> Config:

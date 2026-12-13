@@ -1,11 +1,14 @@
-.PHONY: up down migrate test lint typecheck invariants api
+.PHONY: up down migrate test lint typecheck invariants api ocr-data fixtures
 
-up:
+up: ocr-data
 	uv sync --all-packages
-	docker compose --profile storage up -d --wait
+	docker compose up -d --wait
 
 down:
-	docker compose --profile storage down
+	docker compose down
+
+ocr-data:
+	uv run python scripts/fetch_ocr_model.py
 
 migrate:
 	uv run alembic upgrade head
@@ -22,6 +25,9 @@ typecheck:
 
 invariants:
 	uv run pytest -m invariant
+
+fixtures:
+	uv run python packages/ingest/tests/fixtures/build_fixtures.py
 
 api:
 	uv run uvicorn --factory legal_api.app:create_app --reload

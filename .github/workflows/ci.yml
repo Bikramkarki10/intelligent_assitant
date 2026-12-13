@@ -18,13 +18,19 @@ jobs:
       - name: Install
         run: uv sync --all-packages --locked
 
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
+
+      - name: Nepali OCR model
+        run: make ocr-data
+
       - name: Lint
         run: make lint
 
       - name: Mypy
         run: make typecheck
 
-      - name: Start services (MinIO is optional and not started)
+      - name: Start services
         run: docker compose up -d --wait
 
       - name: Migrate

@@ -3,7 +3,14 @@ name = "legal-ingest"
 version = "0.1.0"
 description = "Source document acquisition and storage."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "legal-graph",
+    "minio>=7.2.20",
+    "pdfplumber>=0.11.11",
+    "pillow>=13.0.0",
+    "pydantic>=2.9",
+    "pypdfium2>=5.15.2",
+]
 
 [build-system]
 requires = ["uv_build>=0.9,<0.10"]
@@ -11,3 +18,12 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "legal_ingest"
+
+[tool.uv.sources]
+legal-graph = { workspace = true }
+legal-evals = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "legal-evals",
+]
