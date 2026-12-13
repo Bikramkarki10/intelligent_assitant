@@ -2,10 +2,10 @@
 
 up:
 	uv sync --all-packages
-	docker compose up -d --wait
+	docker compose --profile storage up -d --wait
 
 down:
-	docker compose down
+	docker compose --profile storage down
 
 migrate:
 	uv run alembic upgrade head

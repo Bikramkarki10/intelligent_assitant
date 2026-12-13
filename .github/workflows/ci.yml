@@ -24,7 +24,7 @@ jobs:
       - name: Mypy
         run: make typecheck
 
-      - name: Start services
+      - name: Start services (MinIO is optional and not started)
         run: docker compose up -d --wait
 
       - name: Migrate

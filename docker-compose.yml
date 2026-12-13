@@ -19,6 +19,10 @@ services:
       retries: 30
 
   minio:
+    # Optional: only started with `--profile storage` (`make up` does; CI does
+    # not, because nothing uses object storage yet and the container exits on
+    # GitHub runners).
+    profiles: ["storage"]
     # The official minio/minio Docker Hub images are no longer published;
     # Chainguard's build is maintained and pinned here by digest.
     image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
