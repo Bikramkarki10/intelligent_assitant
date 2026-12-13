@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --all-packages --locked
+
+      - name: Lint
+        run: make lint
+
+      - name: Mypy
+        run: make typecheck
+
+      - name: Start services
+        run: docker compose up -d --wait
+
+      - name: Migrate
+        run: make migrate
+
+      - name: Tests
+        run: uv run pytest -m "not invariant"
+
+      - name: Invariants
+        run: uv run pytest -m invariant
+
+      - name: Service logs
+        if: failure()
+        run: docker compose logs

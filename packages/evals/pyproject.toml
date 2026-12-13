@@ -1,0 +1,16 @@
+[project]
+name = "legal-evals"
+version = "0.1.0"
+description = "Evaluation suites and corpus invariants."
+requires-python = ">=3.12,<3.13"
+dependencies = ["legal-graph"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+legal-graph = { workspace = true }
+
+[tool.uv.build-backend]
+module-name = "legal_evals"

@@ -1,0 +1,16 @@
+[project]
+name = "legal-api"
+version = "0.1.0"
+description = "HTTP API (FastAPI)."
+requires-python = ">=3.12,<3.13"
+dependencies = ["legal-graph", "sqlalchemy[asyncio]>=2.0.36", "fastapi>=0.115", "uvicorn[standard]>=0.32", "pydantic-settings>=2.6", "opentelemetry-api>=1.28", "opentelemetry-sdk>=1.28", "opentelemetry-exporter-otlp-proto-http>=1.28", "opentelemetry-instrumentation-fastapi>=0.49b0", "opentelemetry-instrumentation-sqlalchemy>=0.49b0"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+legal-graph = { workspace = true }
+
+[tool.uv.build-backend]
+module-name = "legal_api"

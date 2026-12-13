@@ -1,0 +1,27 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 500ms
+
+exporters:
+  debug:
+    verbosity: basic
+  # Spans are written as OTLP JSON lines to ./.otel-data/traces.jsonl on the
+  # host, which the end-to-end tracing test reads.
+  file:
+    path: /data/traces.jsonl
+    flush_interval: 200ms
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, file]

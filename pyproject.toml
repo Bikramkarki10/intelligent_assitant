@@ -1,0 +1,96 @@
+[project]
+name = "legal-knowledge-system"
+version = "0.1.0"
+description = "Legal knowledge system monorepo (workspace root)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "legal-ingest",
+    "legal-graph",
+    "legal-terms",
+    "legal-retrieval",
+    "legal-generation",
+    "legal-verify",
+    "legal-api",
+    "legal-evals",
+    "alembic>=1.14",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "hypothesis>=6.120",
+    "httpx2",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+legal-ingest = { workspace = true }
+legal-graph = { workspace = true }
+legal-terms = { workspace = true }
+legal-retrieval = { workspace = true }
+legal-generation = { workspace = true }
+legal-verify = { workspace = true }
+legal-api = { workspace = true }
+legal-evals = { workspace = true }
+
+# --------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["packages"]
+# importlib mode: every package has its own tests/ dir without __init__.py,
+# so same-named test modules in different packages must not collide.
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+markers = [
+    "invariant: corpus-level invariants, run separately in CI (pytest -m invariant)",
+]
+xfail_strict = true
+filterwarnings = ["error"]
+
+# ----------------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".otel-data"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "PT", "TID", "ANN", "PL",
+]
+ignore = [
+    "PLR2004", # magic values in comparisons are fine in tests and constants
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "PLR0913"]
+"conftest.py" = ["S101"]
+"migrations/**" = ["N999"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# ----------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+explicit_package_bases = true
+# Package sources are resolved from their src/ dirs; tests/ and migrations/
+# resolve relative to the repo root.
+mypy_path = [
+    "packages/ingest/src",
+    "packages/graph/src",
+    "packages/terms/src",
+    "packages/retrieval/src",
+    "packages/generation/src",
+    "packages/verify/src",
+    "packages/api/src",
+    "packages/evals/src",
+]
+files = ["packages", "migrations", "conftest.py"]
