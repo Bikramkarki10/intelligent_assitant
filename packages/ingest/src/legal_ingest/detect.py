@@ -19,7 +19,7 @@ from typing import Literal
 from legal_ingest.anchored import AnchoredText
 from legal_ingest.devanagari import StructureReport, analyse, is_devanagari
 from legal_ingest.extract import PageExtraction
-from legal_ingest.fontmaps import FONT_MAPS, FontMap, font_map_for
+from legal_ingest.fontmaps import FONT_MAPS, FontMap, font_map_for, unsupported_legacy_font
 from legal_ingest.lexicon import Lexicon
 
 SUSPECT_ANOMALY_RATIO = 0.02
@@ -35,6 +35,8 @@ class Run:
     font: str
     font_map: FontMap | None
     signature: Literal["font_name", "statistical"] | None
+    unsupported: str | None = None
+    """A known legacy font with no map: its text is unreadable and gets flagged."""
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,10 @@ class PageAssessment:
     @property
     def legacy_families(self) -> list[str]:
         return sorted({r.font_map.family for r in self.runs if r.font_map is not None})
+
+    @property
+    def unsupported_fonts(self) -> list[str]:
+        return sorted({r.unsupported for r in self.runs if r.unsupported})
 
     @property
     def suspect(self) -> bool:
@@ -64,8 +70,13 @@ def assess(page: PageExtraction, lexicon: Lexicon) -> PageAssessment:
     decisions = {
         font: _decide(font, page.text, ranges, lexicon) for font, ranges in by_font.items()
     }
-    runs = tuple(Run(start, end, font, *decisions[font]) for start, end, font in spans)
-    unicode_text = "".join(page.text.text[r.start : r.end] for r in runs if r.font_map is None)
+    runs = tuple(
+        Run(start, end, font, *decisions[font], unsupported=unsupported_legacy_font(font))
+        for start, end, font in spans
+    )
+    unicode_text = "".join(
+        page.text.text[r.start : r.end] for r in runs if r.font_map is None and not r.unsupported
+    )
     return PageAssessment(runs, analyse(unicode_text))
 
 

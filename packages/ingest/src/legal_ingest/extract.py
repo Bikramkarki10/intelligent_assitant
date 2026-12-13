@@ -8,7 +8,7 @@ Spaces and line breaks the extractor adds point at the preceding glyph.
 import io
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -54,10 +54,15 @@ class PageExtraction:
         return self.glyphs[min(char.origin)].font
 
 
-def extract(pdf: bytes, ocr: Ocr, dpi: int = 300) -> list[PageExtraction]:
+def extract(
+    pdf: bytes, ocr: Ocr, dpi: int = 300, pages_wanted: Collection[int] | None = None
+) -> list[PageExtraction]:
+    """Extract every page, or only the 1-based page numbers in ``pages_wanted``."""
     pages: list[PageExtraction] = []
     with pdfplumber.open(io.BytesIO(pdf)) as doc:
         for index, page in enumerate(doc.pages):
+            if pages_wanted is not None and index + 1 not in pages_wanted:
+                continue
             extraction = _from_text_layer(index + 1, page)
             if extraction is None:
                 extraction = _from_ocr(

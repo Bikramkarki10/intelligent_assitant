@@ -1,9 +1,9 @@
 [project]
 name = "legal-graph"
 version = "0.1.0"
-description = "Instrument / provision graph: schema, persistence."
+description = "Instrument / provision graph: parser, schema, persistence."
 requires-python = ">=3.12,<3.13"
-dependencies = ["sqlalchemy>=2.0.36", "psycopg[binary]>=3.2"]
+dependencies = ["sqlalchemy>=2.0.36", "psycopg[binary]>=3.2", "legal-ingest"]
 
 [build-system]
 requires = ["uv_build>=0.9,<0.10"]
@@ -11,3 +11,6 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "legal_graph"
+
+[tool.uv.sources]
+legal-ingest = { workspace = true }

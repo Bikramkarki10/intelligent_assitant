@@ -5,11 +5,12 @@ Preeti-to-Unicode converters. Extended Latin-1 glyphs are included only where
 the mapping is well attested; anything else is reported as unmapped and the
 token is flagged rather than guessed.
 
-**Unverified against real PDFs from this corpus.** Check it against real
-Preeti/Kantipur documents before trusting extended glyphs.
+Checked against a real Preeti document (the NRB unified directive, 2081);
+glyphs confirmed there are marked. Kantipur is assumed to share the layout and
+has not been checked against a real Kantipur document.
 """
 
-from legal_ingest.fontmaps.base import PRE_BASE_I, REPH_MARK, FontMap
+from legal_ingest.fontmaps.base import HOOK, PRE_BASE_I, REPH_MARK, FontMap
 
 _SINGLE: dict[str, str] = {
     # lower case
@@ -25,6 +26,7 @@ _SINGLE: dict[str, str] = {
     "j": "व",
     "k": "प",
     "l": PRE_BASE_I,
+    "m": HOOK,  # completes प/भ/उ/प्/त्र/त्त to its left: see base._attach_hooks
     "n": "ल",
     "o": "य",
     "p": "उ",
@@ -114,15 +116,29 @@ _SINGLE: dict[str, str] = {
     "¿": "रू",
     "ª": "ङ",
     "Ø": "्य",
+    # confirmed on real text (NRB unified directive, 2081): आˆनो = आफ्नो,
+    # लेखाÍन = लेखाङ्कन, बैंकिË = बैंकिङ्ग, र÷वा = र/वा, छु§ै = छुट्टै,
+    # पु¥याएको = पुर्‍याएको, संस्थाåारा = संस्थाद्वारा, æघÆ = “घ”, ± = +
+    "ˆ": "फ्",
+    "Í": "ङ्क",
+    "Ë": "ङ्ग",
+    "÷": "/",
+    "§": "ट्ट",
+    "¥": "र्‍",
+    "å": "द्व",
+    "æ": "“",
+    "Æ": "”",
+    "±": "+",
+    "Ö": "=",  # पुँजी अनुपात Ö (a formula)
+    "Ü": "%",  # कुल सम्पत्तिको २Ü
+    "£": "घ्",  # सीमा ना£ने = नाघ्ने
+    "¶": "ठ्ठ",  # झु¶ा = झुट्ठा
+    "…": "‘",  # …घÚ = ‘घ’
+    "Ú": "’",
 }
 
 _MULTI: dict[str, str] = {
     # the hook glyph `m` completes a preceding glyph
-    "km": "फ",
-    "em": "झ",
-    "pm": "ऊ",
-    "qm": "क्र",
-    "Qm": "क्त",
     # a half form plus the ा-bar is the full letter
     "0f": "ण",
     "If": "क्ष",

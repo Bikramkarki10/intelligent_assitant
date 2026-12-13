@@ -32,6 +32,7 @@ from legal_ingest.devanagari import (
 
 PRE_BASE_I = ""  # placeholder: ि still in front of its cluster
 REPH_MARK = ""  # placeholder: र् still after its syllable
+HOOK = ""  # placeholder: the `m` hook that completes a glyph to its left
 PASSTHROUGH = frozenset(" \n\t")
 
 
@@ -56,10 +57,19 @@ class FontMap:
 
     def convert(self, run: AnchoredText) -> Conversion:
         mapped, unmapped_chars = self._map(run)
-        chars = _move_pre_base_i(mapped)
+        chars = _attach_hooks(mapped)
+        chars = _join_half_form_and_bar(chars)
+        chars = _move_pre_base_i(chars)
         chars = _move_reph(chars)
         chars = _move_modifiers_after_matras(chars)
         chars = _move_matra_after_half_form_cluster(chars)
+        chars = _collapse_stacked_duplicates(chars)
+        chars = _compose_split_o_au(chars)
+        chars = _visarga_as_colon(chars)
+        for i, char in enumerate(chars):  # a hook with nothing to complete is unknown
+            if char.char == HOOK:
+                chars[i] = AnchoredChar("m", char.origin)
+                unmapped_chars.add(chars[i])
         text = nfc(AnchoredText(tuple(chars)))
         unmapped = tuple(i for i, c in enumerate(text) if c in unmapped_chars)
         return Conversion(text=text, unmapped=unmapped)
@@ -173,3 +183,110 @@ def _move_matra_after_half_form_cluster(chars: list[AnchoredChar]) -> list[Ancho
 
 def origin_union(chars: list[AnchoredChar]) -> Origin:
     return frozenset().union(*(c.origin for c in chars))
+
+
+_HOOKED = {"प": "फ", "भ": "झ", "उ": "ऊ"}
+
+
+def _attach_hooks(chars: list[AnchoredChar]) -> list[AnchoredChar]:
+    """The hook glyph completes the nearest letter to its left: प→फ, भ→झ, उ→ऊ,
+    प्→फ्, त्र→क्र, त्त→क्त. Matras, modifiers and a reph may sit between them
+    (``cfk"m`` = आफू, ``dfk{mt`` = मार्फत)."""
+    out = list(chars)
+    i = 0
+    while i < len(out):
+        if out[i].char != HOOK:
+            i += 1
+            continue
+        j = i - 1
+        while j >= 0 and (
+            is_matra(out[j].char)
+            or out[j].char in MODIFIERS
+            or out[j].char in (REPH_MARK, PRE_BASE_I)
+        ):
+            j -= 1
+        target = None
+        if j >= 0 and out[j].char in _HOOKED:
+            target, letter = j, _HOOKED[out[j].char]
+        elif j >= 1 and out[j].char == VIRAMA and out[j - 1].char == "प":
+            target, letter = j - 1, "फ"
+        elif (
+            j >= 2 and out[j - 1].char == VIRAMA and out[j - 2].char == "त" and out[j].char in "रत"
+        ):
+            target, letter = j - 2, "क"
+        if target is None:
+            i += 1
+            continue
+        hook = out.pop(i)
+        out[target] = AnchoredChar(letter, out[target].origin | hook.origin)
+    return out
+
+
+def _merge(a: AnchoredChar, b: AnchoredChar, char: str) -> AnchoredChar:
+    return AnchoredChar(char, a.origin | b.origin)
+
+
+def _join_half_form_and_bar(chars: list[AnchoredChar]) -> list[AnchoredChar]:
+    """A half form followed by the ा-bar glyph draws the full letter: थ् + ा = थ.
+
+    Typists build full letters this way (``Yf`` = थ, ``0f`` = ण); real text
+    such as ``cj:Yffdf`` (अवस्थामा) depends on it.
+    """
+    out: list[AnchoredChar] = []
+    for char in chars:
+        if char.char == "ा" and out and out[-1].char == VIRAMA:
+            virama = out.pop()
+            if out:  # the bar completes the consonant before the virama
+                out[-1] = AnchoredChar(out[-1].char, out[-1].origin | virama.origin | char.origin)
+            continue
+        out.append(char)
+    return out
+
+
+_STACKED = frozenset("ेैुूृंँ्")  # े ै ु ू ृ ं ँ ्
+
+
+def _collapse_stacked_duplicates(chars: list[AnchoredChar]) -> list[AnchoredChar]:
+    """Signs drawn on top of each other look identical when typed twice (``]]``).
+
+    Real legacy documents contain such invisible doubles (गरेकोे); they are an
+    artefact of the encoding, so one copy is kept.
+    """
+    out: list[AnchoredChar] = []
+    for char in chars:
+        if out and char.char in _STACKED and out[-1].char == char.char:
+            out[-1] = _merge(out[-1], char, char.char)
+            continue
+        out.append(char)
+    return out
+
+
+def _compose_split_o_au(chars: list[AnchoredChar]) -> list[AnchoredChar]:
+    """ा-bar plus a top sign is ो/ौ, also when a reph was typed between them (``csf{]``)."""
+    out: list[AnchoredChar] = []
+    for char in chars:
+        if out and out[-1].char == "ा" and char.char in ("े", "ै"):
+            out[-1] = _merge(out[-1], char, "ो" if char.char == "े" else "ौ")
+            continue
+        if out and (out[-1].char, char.char) in (("ो", "े"), ("ौ", "ै")):
+            out[-1] = _merge(out[-1], char, out[-1].char)  # ो already carries the े stroke
+            continue
+        out.append(char)
+    return out
+
+
+def _visarga_as_colon(chars: list[AnchoredChar]) -> list[AnchoredChar]:
+    """Legacy fonts type the colon with the visarga key; with no letter before it, it is ':'."""
+    out = list(chars)
+    for i, char in enumerate(out):
+        if char.char == "ः":
+            previous = out[i - 1].char if i else " "
+            if not (
+                is_consonant(previous)
+                or is_matra(previous)
+                or previous == NUKTA
+                or "ऄ" <= previous <= "औ"
+                or previous in MODIFIERS
+            ):
+                out[i] = AnchoredChar(":", char.origin)
+    return out

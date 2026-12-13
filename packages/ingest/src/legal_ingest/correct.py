@@ -54,6 +54,7 @@ def correct(
     suspect: bool,
     unmapped: set[int],
     legacy: set[int],
+    unsupported: set[int] | None = None,
 ) -> Corrected:
     chars = list(text.chars)
     corrections: list[Correction] = []
@@ -80,6 +81,9 @@ def correct(
                 )
             )
 
+        if unsupported and any(i in unsupported for i in range(old_start, match.end())):
+            flag("unsupported_legacy_font")
+            continue
         if any(i in unmapped for i in range(old_start, match.end())):
             flag("unmapped_legacy_glyph")
             continue

@@ -1,4 +1,4 @@
-.PHONY: up down migrate test lint typecheck invariants api ocr-data fixtures
+.PHONY: up down migrate test lint typecheck invariants api ocr-data fixtures graph-goldens
 
 up: ocr-data
 	uv sync --all-packages
@@ -28,6 +28,9 @@ invariants:
 
 fixtures:
 	uv run python packages/ingest/tests/fixtures/build_fixtures.py
+
+graph-goldens:
+	uv run python scripts/build_graph_goldens.py
 
 api:
 	uv run uvicorn --factory legal_api.app:create_app --reload

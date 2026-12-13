@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -72,6 +73,9 @@ class Instrument(Base):
     enacted_on: Mapped[date | None] = mapped_column(Date)
     repealed_on: Mapped[date | None] = mapped_column(Date)
     repealed_by_instrument_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("instrument.id"))
+    citation_title_ne: Mapped[str | None] = mapped_column(Text)
+    citation_title_en: Mapped[str | None] = mapped_column(Text)
+    number: Mapped[int | None] = mapped_column(Integer)
 
 
 class ProvisionNode(Base):
@@ -121,3 +125,44 @@ class IndexSnapshot(Base):
     graph_checksum: Mapped[str | None] = mapped_column(Text)
     embedding_model: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str | None] = mapped_column(Text)
+    node_count: Mapped[int | None] = mapped_column(Integer)
+    closure_count: Mapped[int | None] = mapped_column(Integer)
+
+
+class InstrumentEdge(Base):
+    __tablename__ = "instrument_edge"
+    __table_args__ = (UniqueConstraint("from_instrument", "to_instrument", "edge_type"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    from_instrument: Mapped[uuid.UUID] = mapped_column(ForeignKey("instrument.id"))
+    to_instrument: Mapped[uuid.UUID] = mapped_column(ForeignKey("instrument.id"))
+    edge_type: Mapped[str] = mapped_column(Text)
+    source_node: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("provision_node.id"))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class GraphException(Base):
+    __tablename__ = "graph_exception"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    instrument_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("instrument.id"))
+    node_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("provision_node.id"))
+    kind: Mapped[str] = mapped_column(Text)
+    surface: Mapped[str] = mapped_column(Text)
+    detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class NodeClosure(Base):
+    __tablename__ = "node_closure"
+
+    snapshot_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("index_snapshot.id"), primary_key=True
+    )
+    node_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("provision_node.id"), primary_key=True)
+    reachable_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("provision_node.id"), primary_key=True
+    )
+    depth: Mapped[int] = mapped_column(SmallInteger)

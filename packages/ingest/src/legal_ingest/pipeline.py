@@ -1,5 +1,7 @@
 """Stages 2-5 for one PDF: extraction, script repair, numerals, output."""
 
+from collections.abc import Collection
+
 from legal_ingest.anchored import AnchoredText
 from legal_ingest.correct import Corrected, correct
 from legal_ingest.detect import PageAssessment, assess
@@ -13,9 +15,15 @@ ANOMALY_PENALTY = 5.0
 
 
 def normalise_pdf(
-    pdf: bytes, *, lexicon: Lexicon, ocr: Ocr, dpi: int = 300
+    pdf: bytes,
+    *,
+    lexicon: Lexicon,
+    ocr: Ocr,
+    dpi: int = 300,
+    pages: Collection[int] | None = None,
 ) -> list[NormalisedPage]:
-    return [normalise_page(page, lexicon) for page in extract(pdf, ocr, dpi)]
+    """Normalise every page, or only the 1-based page numbers in ``pages``."""
+    return [normalise_page(page, lexicon) for page in extract(pdf, ocr, dpi, pages)]
 
 
 def normalise_page(page: PageExtraction, lexicon: Lexicon) -> NormalisedPage:
@@ -28,6 +36,7 @@ def normalise_page(page: PageExtraction, lexicon: Lexicon) -> NormalisedPage:
         suspect=assessment.suspect,
         unmapped=repaired.unmapped,
         legacy=repaired.legacy,
+        unsupported=repaired.unsupported,
     )
     surface = corrected.text.text
     return NormalisedPage(
@@ -48,7 +57,9 @@ def normalise_page(page: PageExtraction, lexicon: Lexicon) -> NormalisedPage:
 def _encoding_path(page: PageExtraction, assessment: PageAssessment) -> str:
     if page.path == "ocr":
         return "ocr"
-    families = assessment.legacy_families
+    families = assessment.legacy_families + [
+        f"unsupported:{name}" for name in assessment.unsupported_fonts
+    ]
     has_unicode = any(
         r.font_map is None and any("ऀ" <= c <= "ॿ" for c in page.text.text[r.start : r.end])
         for r in assessment.runs
@@ -77,8 +88,9 @@ def _confidence(
     if page.path == "ocr":
         confidences = [g.confidence for g in page.glyphs if g.confidence is not None]
         base = sum(confidences) / len(confidences) if confidences else 0.0
-    elif repaired.legacy:
-        base = 1 - len(repaired.unmapped) / len(repaired.legacy)
+    elif repaired.legacy or repaired.unsupported:
+        legacy = len(repaired.legacy) + len(repaired.unsupported)
+        base = 1 - (len(repaired.unmapped) + len(repaired.unsupported)) / legacy
     else:
         base = max(0.0, 1 - ANOMALY_PENALTY * assessment.structure.ratio)
     if assessment.suspect and page.path != "ocr":

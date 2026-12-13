@@ -12,6 +12,7 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from sqlalchemy import Engine, text
 
+from legal_api.citation import router as citation_router
 from legal_api.settings import Settings
 from legal_api.telemetry import make_tracer_provider
 
@@ -46,5 +47,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             conn.execute(text("SELECT 1"))
         return {"status": "ok", "database": "ok"}
 
+    app.include_router(citation_router)
     FastAPIInstrumentor.instrument_app(app, tracer_provider=tracer_provider)
     return app

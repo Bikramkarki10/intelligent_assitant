@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from legal_graph.build import InstrumentGraph
+from legal_graph.corpus import NRB_PDF, nrb_graphs
 from legal_graph.db import database_url, make_engine
 from sqlalchemy import Connection, Engine, make_url, text
 
@@ -73,9 +75,15 @@ def conn(engine: Engine) -> Iterator[Connection]:
         transaction.rollback()
 
 
+@pytest.fixture(scope="session")
+def nrb_directives() -> list[InstrumentGraph]:
+    """Every directive of the NRB compilation, parsed from its PDF (about 40 s)."""
+    return nrb_graphs((REPO_ROOT / "packages" / "graph" / "tests" / NRB_PDF).read_bytes())
+
+
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    # Until the corpus fixture lands there are no invariant tests; an empty
-    # `pytest -m invariant` run is a pass, not "no tests collected" (exit 5).
+    # A package with no invariant tests of its own (``pytest -m invariant
+    # packages/ingest``) is a pass, not "no tests collected" (exit 5).
     only_invariants = session.config.option.markexpr == "invariant"
     if only_invariants and exitstatus == pytest.ExitCode.NO_TESTS_COLLECTED:
         session.exitstatus = pytest.ExitCode.OK

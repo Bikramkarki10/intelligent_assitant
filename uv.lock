@@ -582,12 +582,14 @@ name = "legal-graph"
 version = "0.1.0"
 source = { editable = "packages/graph" }
 dependencies = [
+    { name = "legal-ingest" },
     { name = "psycopg", extra = ["binary"] },
     { name = "sqlalchemy" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "legal-ingest", editable = "packages/ingest" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
 ]

@@ -2,8 +2,10 @@ from legal_ingest.anchored import AnchoredChar, AnchoredText
 from legal_ingest.detect import assess
 from legal_ingest.devanagari import analyse
 from legal_ingest.extract import Glyph, PageExtraction
+from legal_ingest.fontmaps.bishall import BISHALL
 from legal_ingest.lexicon import Lexicon
 from legal_ingest.models import BBox
+from legal_ingest.pipeline import normalise_page
 
 BOX = BBox(x0=0, top=0, x1=1, bottom=1)
 
@@ -43,3 +45,25 @@ def test_english_text_is_not_mistaken_for_preeti() -> None:
     text = "The Act shall come into force on the date of its publication in the Gazette"
     run = assess(page_in_font(text, "Times-Roman"), Lexicon([])).runs[0]
     assert run.font_map is None
+
+
+def test_unmapped_legacy_font_is_flagged_never_passed_through() -> None:
+
+    page = page_in_font("gub df}Hbft cGo", "ABCDEE+Sagarmatha")
+    out = normalise_page(page, Lexicon([]))
+    assert out.encoding_path == "legacy:unsupported:sagarmatha"
+    assert out.surface_text == "gub df}Hbft cGo"  # left exactly as extracted
+    assert [f.reason for f in out.flagged_spans] == ["unsupported_legacy_font"] * 3
+    assert out.confidence == 0.0
+
+
+def test_bishall_is_preeti_with_the_number_row_swapped() -> None:
+
+    for raw, unicode in {
+        "1= gub": "१. नगद",
+        "k|lta$tf": "प्रतिबद्धता",
+        "qm]l*^;{": "क्रेडिटर्स",
+        "C)fkq": "ऋणपत्र",
+    }.items():
+        text = AnchoredText.build((c, frozenset([i])) for i, c in enumerate(raw))
+        assert BISHALL.convert(text).text.text == unicode

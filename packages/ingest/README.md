@@ -28,11 +28,22 @@ box on its page.
   inflections are one edit apart (`गर्न` / `गर्ने` / `गर्नु`), and applying the
   rule to every out-of-lexicon word rewrote 27 correct words on the Preeti
   fixture.
-- **Font maps.** Only Preeti is mapped. Kantipur is matched by name on the
-  assumption that it shares Preeti's layout. The table is checked against Preeti
-  strings from real documents (`tests/test_preeti.py`). It has not been checked
-  against real PDFs from this corpus. Unknown glyphs are flagged
-  (`unmapped_legacy_glyph`), not guessed.
+- **Font maps.** Preeti is mapped and checked against a real document: the NRB
+  unified directive 2081 (298 pages, mostly Preeti). After the fixes it
+  prompted (the `m` hook glyph that completes प/भ/उ/त्र to its left, a full
+  letter built from a half form plus the ा-bar, signs typed twice on top of each
+  other, `:` typed with the visarga key, and the glyphs marked "confirmed" in
+  `fontmaps/preeti.py`), 5 unmapped glyphs remain in the document, each
+  flagged. **Bishall** is Preeti with the number row's two levels swapped
+  (checked on the same document). **Fontasy Himali** is mapped only for digits
+  and punctuation, which is all that document uses it for. Kantipur is matched
+  by name on the assumption that it shares Preeti's layout; that is unchecked.
+  Unknown glyphs are flagged (`unmapped_legacy_glyph`), not guessed.
+- **Known legacy fonts without a map** (Sagarmatha, Himalb, PCS Nepali, ...)
+  are not passed through as if they were text. Every token in them is flagged
+  `unsupported_legacy_font`; the encoding path reads
+  `legacy:unsupported:<font>`; page confidence counts those characters as
+  unread.
 - **OCR numerals.** A wordlist cannot verify a number. OCR numerals below the
   confidence floor are flagged, but Tesseract can misread `५` as `४` with high
   confidence. Numbers from scanned pages need human review.
@@ -46,6 +57,9 @@ the PDFs are rendered from, so it is exact by construction. It is not a
 transcript of a real government PDF. Rebuild with `make fixtures`; sources are
 in `tests/fixtures/source/`. Add real documents and their gold as further
 `pdf/` + `gold/` pairs.
+
+`normalise_pdf(..., pages={4, 5, 6})` processes only the listed (1-based)
+pages, for work on part of a large document.
 
 OCR needs the `tesseract` binary on `PATH` and the pinned model:
 `make ocr-data` (run by `make up`) downloads it into `.tessdata/`.

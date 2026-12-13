@@ -27,6 +27,8 @@ class Repaired:
     unmapped: set[int] = field(default_factory=set)
     legacy: set[int] = field(default_factory=set)
     """Offsets of characters produced by a font map."""
+    unsupported: set[int] = field(default_factory=set)
+    """Offsets of characters in a legacy font that has no map."""
 
 
 def repair(page: PageExtraction, assessment: PageAssessment) -> Repaired:
@@ -35,6 +37,8 @@ def repair(page: PageExtraction, assessment: PageAssessment) -> Repaired:
         piece = page.text.slice(run.start, run.end)
         offset = len(result.text)
         if run.font_map is None:
+            if run.unsupported:
+                result.unsupported.update(range(offset, offset + len(piece)))
             result.text = result.text + nfc(piece)
             continue
         converted = run.font_map.convert(piece)

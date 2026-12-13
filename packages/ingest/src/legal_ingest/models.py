@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 ExtractionPath = Literal["text_layer", "ocr"]
 FlagReason = Literal[
     "unmapped_legacy_glyph",
+    "unsupported_legacy_font",
     "structural_anomaly",
     "ambiguous_lexicon_match",
     "unverified_token",
